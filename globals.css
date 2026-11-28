@@ -20,11 +20,7 @@
   --radius-lg: 14px;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   background-color: var(--nssd-bg);
@@ -81,8 +77,6 @@ body {
 .cluster-tab-btn:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.04); }
 .cluster-tab-btn.active { color: #FFFFFF; background: rgba(29, 78, 216, 0.35); }
 .cluster-tab-btn.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: #60A5FA; }
-.sheet-link-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #93C5FD; text-decoration: none; padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); }
-.sheet-link-pill:hover { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
 
 .subtabs-bar { background-color: var(--nssd-surface); border-bottom: 1px solid var(--nssd-border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 52px; box-shadow: var(--shadow-sm); }
 .subtabs-list { display: flex; align-items: center; gap: 8px; height: 100%; }

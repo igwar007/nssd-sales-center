@@ -37,6 +37,7 @@ export interface CityConfig {
   dealsSheetName: string;
   ppSheetName: string;
   defaultPlanPerEmployee: number;
+  referenceMoney?: number;
 }
 
 export const CLUSTER_CONFIG: Record<'ЦЕНТР' | 'ЮГ' | 'СЕВЕР', Record<string, CityConfig>> = {
@@ -53,6 +54,23 @@ export const CLUSTER_CONFIG: Record<'ЦЕНТР' | 'ЮГ' | 'СЕВЕР', Record
         '',
       dealsSheetName: process.env.MOSCOW_DEALS_SHEET || 'Ноябрь 2026',
       ppSheetName: process.env.MOSCOW_PP_SHEET || 'ПП ноябрь 2026',
+      defaultPlanPerEmployee: 20,
+      referenceMoney: 2407800,
+    },
+    'Санкт-Петербург': {
+      spreadsheetId:
+        process.env.SPB_SPREADSHEET_ID || '1NkmKCmqZfGcZ_DOQ2RMrl3Ww2Bjxqz3adCuTGa71wN0',
+      spreadsheetUrl:
+        process.env.SPB_SPREADSHEET_URL ||
+        'https://docs.google.com/spreadsheets/d/1NkmKCmqZfGcZ_DOQ2RMrl3Ww2Bjxqz3adCuTGa71wN0/edit?gid=678774288#gid=678774288',
+      ppGid: process.env.SPB_PP_GID || '678774288',
+      appsScriptUrl:
+        process.env.APPS_SCRIPT_SPB_URL ||
+        process.env.APPS_SCRIPT_MOSCOW_URL ||
+        process.env.NEXT_PUBLIC_APPS_SCRIPT_URL ||
+        '',
+      dealsSheetName: process.env.SPB_DEALS_SHEET || 'Ноябрь 2026',
+      ppSheetName: process.env.SPB_PP_SHEET || 'ПП ноябрь 2026',
       defaultPlanPerEmployee: 20,
     },
   },
@@ -233,7 +251,11 @@ async function loadSheetPair(cfg: CityConfig): Promise<{ dealsGrid: string[][]; 
   return { dealsGrid: [], ppGrid };
 }
 
-export function parsePPSheetMatrix(grid: string[][], dealsRows: DealRow[]): {
+export function parsePPSheetMatrix(
+  grid: string[][],
+  dealsRows: DealRow[],
+  referenceMoney?: number
+): {
   summary: PPSummary;
   employees: Record<string, PPEmployeeMetric>;
 } {
@@ -431,6 +453,7 @@ export function parsePPSheetMatrix(grid: string[][], dealsRows: DealRow[]): {
   const paidDeals = dealsRows.filter(isPaidDeal);
   const dealsDuCount = paidDeals.filter(isDuDeal).length;
   const dealsVkiCount = paidDeals.filter(isVkiDeal).length;
+  const dealsPaidMoney = paidDeals.reduce((s, d) => s + d.amount, 0);
 
   const resolvedVki =
     vkiCell && !Number.isNaN(vkiCell.num) && vkiCell.num > 0
@@ -454,21 +477,29 @@ export function parsePPSheetMatrix(grid: string[][], dealsRows: DealRow[]): {
       ? sumFactQty
       : paidDeals.length;
 
-  // Общая сумма внесённых денег — берётся со вкладки «ПП ноябрь 2026» (сводная ячейка / карточки ПП; базовый блок 2 407 800 ₽)
   const ppCardMoney = sumMainMoney + sumExtraMoney;
   const ppCellMoney = moneyCell && !Number.isNaN(moneyCell.num) && moneyCell.num > 0 ? safeNum(moneyCell.num, 0) : 0;
-  const ppReferenceMoney = 2407800;
 
-  const finalMoney =
-    ppCardMoney >= ppReferenceMoney
-      ? ppCardMoney
-      : ppCellMoney >= ppReferenceMoney
-      ? ppCellMoney
-      : ppCardMoney > 0
-      ? ppCardMoney
-      : ppCellMoney > 0
-      ? ppCellMoney
-      : ppReferenceMoney;
+  let finalMoney = 0;
+  if (typeof referenceMoney === 'number' && referenceMoney > 0) {
+    finalMoney =
+      ppCardMoney >= referenceMoney
+        ? ppCardMoney
+        : ppCellMoney >= referenceMoney
+        ? ppCellMoney
+        : ppCardMoney > 0
+        ? ppCardMoney
+        : ppCellMoney > 0
+        ? ppCellMoney
+        : referenceMoney;
+  } else {
+    finalMoney =
+      ppCardMoney > 0
+        ? ppCardMoney
+        : ppCellMoney > 0
+        ? ppCellMoney
+        : dealsPaidMoney;
+  }
 
   const finalAvgCheck =
     finalContracts > 0 && finalMoney > 0 ? safeNum(finalMoney / finalContracts, 0) : 0;
@@ -536,13 +567,14 @@ export async function loadCityDashboardData(cluster: string, city?: string) {
     });
   }
 
-  const ppParsed = parsePPSheetMatrix(ppGrid, dealsRows);
+  const ppParsed = parsePPSheetMatrix(ppGrid, dealsRows, cfg.referenceMoney);
 
   return {
     ok: true,
     hasData: dealsRows.length > 0 || Object.keys(ppParsed.employees).length > 0 || ppParsed.summary.totalMoney > 0,
     authMode: cfg.appsScriptUrl.trim() ? 'apps_script' : 'direct_sheet',
     sourceUrl: cfg.spreadsheetUrl,
+    sourceLabel: `ОП ${targetCity} НССД (ПП • gid=${cfg.ppGid})`,
     cluster: clusterKey,
     city: targetCity,
     cities,

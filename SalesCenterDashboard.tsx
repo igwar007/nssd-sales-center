@@ -12,6 +12,8 @@ interface ApiPayload {
   ok: boolean;
   hasData?: boolean;
   authMode?: string;
+  sourceUrl?: string;
+  sourceLabel?: string;
   cluster?: ClusterName;
   city?: string;
   cities?: string[];
@@ -90,6 +92,8 @@ export default function SalesCenterDashboard() {
   const [currentCity, setCurrentCity] = useState<string>('Москва');
   const [selectedEmployee, setSelectedEmployee] = useState<string>('ALL');
   const [monthCode, setMonthCode] = useState<string>('11');
+  const [sourceUrl, setSourceUrl] = useState<string>('https://docs.google.com/spreadsheets/d/1eEpjmPneXSYqduT0_riFRwICwC_hKUrDiDwRJkacQKg/edit?gid=4042643#gid=4042643');
+  const [sourceLabel, setSourceLabel] = useState<string>('ОП Москва НССД (ПП • gid=4042643)');
 
   const [dealsRows, setDealsRows] = useState<DealRow[]>([]);
   const [ppEmployees, setPpEmployees] = useState<Record<string, PPEmployeeMetric>>({});
@@ -165,6 +169,8 @@ export default function SalesCenterDashboard() {
         }
       }
 
+      if (data.sourceUrl) setSourceUrl(data.sourceUrl);
+      if (data.sourceLabel) setSourceLabel(data.sourceLabel);
       if (data.hasData) {
         setDealsRows([...(data.dealsRows || [])]);
         setPpEmployees({ ...(data.ppEmployees || {}) });
@@ -405,7 +411,7 @@ export default function SalesCenterDashboard() {
 
             <div className="source-notice">
               <span>
-                Источник: <strong>ОП Москва НССД</strong> (вкладка <strong>«ПП ноябрь 2026»</strong>, gid=4042643)
+                Источник: <strong>{sourceLabel}</strong> (вкладка <strong>«ПП ноябрь 2026»</strong>)
               </span>
               <span>{lastUpdated}</span>
             </div>

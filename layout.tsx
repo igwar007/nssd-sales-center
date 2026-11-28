@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ['latin', 'cyrillic'], weight: ['400', '500', '60
 
 export const metadata: Metadata = {
   title: 'РАБОЧИЙ ЦЕНТР ОТДЕЛОВ ПРОДАЖ | ЦЕНТР ЮГ СЕВЕР — НССД',
-  description: 'Оперативный центр управления отделами продаж НССД (ЦЕНТР • ЮГ • СЕВЕР)',
+  description: 'Серверный дашборд управления отделами продаж НССД (ЦЕНТР • ЮГ • СЕВЕР)',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
